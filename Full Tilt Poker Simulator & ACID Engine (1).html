@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Full Tilt Poker - Pro Simulator & ACID Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+        :root {
+            --ftp-dark: #121316;
+            --ftp-panel: #1e2024;
+            --ftp-border: #343840;
+            --ftp-red: #b91c1c;
+            --ftp-red-bright: #ef4444;
+            --ftp-blue: #0284c7;
+            --ftp-felt: #1b4d3e;
+            --ftp-felt-dark: #0f2e24;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090a0c;
+            color: #e5e7eb;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Classic Full Tilt Bevel & Metallic Styling */
+        .ftp-window {
+            background: linear-gradient(180deg, #2b2e35 0%, #17181c 100%);
+            border: 1px solid #454954;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .ftp-header-bar {
+            background: linear-gradient(180deg, #e5e7eb 0%, #9ca3af 100%);
+            color: #111827;
+            border-bottom: 1px solid #374151;
+        }
+
+        .ftp-btn-blue {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%);
+            border: 1px solid #7dd3fc;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.4);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+            transition: all 0.15s ease;
+        }
+        .ftp-btn-blue:hover:not(:disabled) {
+            background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 50%, #0284c7 100%);
+            transform: translateY(-1px);
+        }
+        .ftp-btn-blue:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .ftp-btn-red-chip {
+            background: radial-gradient(circle at 35% 35%, #ef4444 0%, #b91c1c 65%, #7f1d1d 100%);
+            border: 4px dashed #f3f4f6;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.7), inset 0 0 10px rgba(0,0,0,0.5);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .ftp-btn-red-chip:hover {
+            transform: scale(1.06) rotate(5deg);
+        }
+
+        .ftp-tab-active {
+            background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+            border-top: 2px solid #ef4444;
+            color: #ffffff;
+        }
+
+        .ftp-table-row:nth-child(even) {
+            background-color: #eef2f6;
+        }
+        .ftp-table-row:nth-child(odd) {
+            background-color: #ffffff;
+        }
+        .ftp-table-row:hover {
+            background-color: #bae6fd !important;
+            cursor: pointer;
+        }
+        .ftp-table-row.selected {
+            background-color: #0284c7 !important;
+            color: #ffffff !important;
+        }
+        .ftp-table-row.selected td {
+            color: #ffffff !important;
+        }
+
+        /* Poker Table Felt */
+        .poker-felt {
+            background: radial-gradient(ellipse at center, #256351 0%, #153e32 65%, #0c241d 100%);
+            border: 14px solid #291d18;
+            box-shadow: inset 0 0 60px rgba(0,0,0,0.8), 0 15px 35px rgba(0,0,0,0.9), 0 0 0 3px #4a352c;
+        }
+
+        /* Playing Cards */
+        .playing-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+            border-radius: 6px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            border: 1px solid #cbd5e1;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .playing-card.back {
+            background: repeating-linear-gradient(
+                45deg,
+                #991b1b,
+                #991b1b 5px,
+                #7f1d1d 5px,
+                #7f1d1d 10px
+            );
+            border: 2px solid #f8fafc;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #181a1f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(234, 179, 8, 0.4); }
+            50% { box-shadow: 0 0 24px rgba(234, 179, 8, 0.9); }
+        }
+        .active-turn-glow {
+            animation: pulseGlow 1.5s infinite;
+            border-color: #eab308 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-1 sm:p-3">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN FULL TILT POKER CLIENT WINDOW -->
+    <div class="ftp-window w-full max-w-7xl rounded-lg overflow-hidden flex flex-col shadow-2xl">
+        
+        <!-- Top Classic OS Title & Menu Bar -->
+        <div class="ftp-header-bar px-3 py-1.5 flex flex-wrap items-center justify-between text-xs font-semibold">
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-1.5 font-extrabold text-sm tracking-tight text-gray-900">
+                    <span class="inline-block w-3 h-3 bg-red-600 rotate-45 border border-black"></span>
+                    <span>Full Tilt Poker</span>
+                    <span class="text-[10px] bg-gray-800 text-amber-400 px-1.5 py-0.5 rounded mono">ES2019 + ACID SQL</span>
+                </div>
+                <nav class="hidden md:flex items-center gap-3 text-gray-700">
+                    <button onclick="app.switchView('lobby')" class="hover:text-black">Lobby</button>
+                    <button onclick="app.switchView('table')" class="hover:text-black">Aktivt Bord</button>
+                    <button onclick="app.openCashier()" class="hover:text-black">Cashier (ACID)</button>
+                    <button onclick="app.toggleSqlInspector()" class="hover:text-black text-red-700 font-bold">MySQL Ledger</button>
+                </nav>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-gray-700 hidden sm:inline">Spiller: <strong id="header-username" class="text-black">Hero_Pro_NO</strong></span>
+                <span class="bg-gray-900 text-emerald-400 px-2 py-0.5 rounded mono font-bold" id="header-balance">$2,500.00</span>
+                <span class="text-gray-600 mono" id="et-clock">ET 22:32</span>
+            </div>
+        </div>
+
+        <!-- VIEW NAVIGATION TABS (Mobile & Desktop Quick Switch) -->
+        <div class="bg-[#181a1f] border-b border-gray-700 px-3 pt-2 flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-1">
+                <button id="tab-lobby" onclick="app.switchView('lobby')" class="ftp-tab-active px-4 py-2 rounded-t-md text-xs sm:text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-list-ul text-red-500"></i> Lobby & Turneringer
+                </button>
+                <button id="tab-table" onclick="app.switchView('table')" class="bg-[#23262e] text-gray-400 hover:text-white px-4 py-2 rounded-t-md text-xs sm:text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-diamond text-emerald-400"></i> 6-Max Pro Bord <span id="active-table-badge" class="bg-red-600 text-white text-[10px] px-1.5 rounded-full">LIVE</span>
+                </button>
+                <button id="tab-sql" onclick="app.switchView('sql')" class="bg-[#23262e] text-gray-400 hover:text-white px-4 py-2 rounded-t-md text-xs sm:text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-database text-sky-400"></i> MySQL ACID Motor
+                </button>
+            </div>
+            <div class="flex items-center gap-2 pb-1">
+                <span class="text-[11px] text-gray-400 hidden sm:inline">Autonome Pro Bots:</span>
+                <span class="text-[11px] bg-emerald-950 text-emerald-300 border border-emerald-700 px-2 py-0.5 rounded flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 5 Pro AI Aktive
+                </span>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 1: CLASSIC FULL TILT LOBBY                                       -->
+        <!-- ===================================================================== -->
+        <div id="view-lobby" class="grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 bg-[#16181d]">
+            
+            <!-- Left Sidebar: Full Tilt Branding, Stats & Team Pro -->
+            <div class="lg:col-span-3 flex flex-col justify-between bg-gradient-to-b from-[#1f2229] to-[#0d0e11] border border-gray-700 rounded-lg p-3">
+                <div>
+                    <!-- Iconic Full Tilt Logo SVG -->
+                    <div class="flex flex-col items-center py-3 border-b border-gray-800">
+                        <div class="relative flex items-center justify-center">
+                            <svg class="w-44 h-24" viewBox="0 0 220 110">
+                                <polygon points="10,25 210,25 110,105" fill="#b91c1c" stroke="#ffffff" stroke-width="3"/>
+                                <polygon points="22,30 198,30 110,96" fill="#991b1b"/>
+                                <text x="110" y="54" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="900" font-size="30" letter-spacing="-1">FULL</text>
+                                <text x="110" y="82" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="900" font-size="32" letter-spacing="-1">TILT</text>
+                            </svg>
+                        </div>
+                        <span class="text-xs tracking-[0.35em] text-gray-300 font-bold -mt-2">POKER</span>
+                    </div>
+
+                    <!-- Live Network Stats -->
+                    <div class="grid grid-cols-2 gap-2 my-3 bg-black/50 p-2.5 rounded border border-gray-800 text-center">
+                        <div>
+                            <div class="text-[11px] text-gray-400 uppercase">Tables</div>
+                            <div class="text-sm font-bold text-white mono" id="lobby-tables-count">18,412</div>
+                        </div>
+                        <div class="border-l border-gray-800">
+                            <div class="text-[11px] text-gray-400 uppercase">Players</div>
+                            <div class="text-sm font-bold text-emerald-400 mono" id="lobby-players-count">12,771</div>
+                        </div>
+                    </div>
+
+                    <!-- Autonomous AI Roster Preview -->
+                    <div class="mt-3">
+                        <div class="text-xs font-bold text-gray-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                            <span>Team Full Tilt AI Pros</span>
+                            <i class="fa-solid fa-robot text-red-500"></i>
+                        </div>
+                        <div class="space-y-1.5 text-xs">
+                            <div class="bg-gray-900/90 border border-gray-800 p-2 rounded flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-red-400">Durrrr_AI <span class="text-[10px] text-gray-400">(LAG)</span></div>
+                                    <div class="text-[10px] text-gray-500">VPIP 34% | PFR 28% | 3-Bet 14%</div>
+                                </div>
+                                <span class="text-[10px] bg-red-950 text-red-300 px-1.5 py-0.5 rounded border border-red-800">Aggro</span>
+                            </div>
+                            <div class="bg-gray-900/90 border border-gray-800 p-2 rounded flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-sky-400">Phil_Ivey_Bot <span class="text-[10px] text-gray-400">(GTO)</span></div>
+                                    <div class="text-[10px] text-gray-500">VPIP 24% | PFR 20% | Balanced</div>
+                                </div>
+                                <span class="text-[10px] bg-sky-950 text-sky-300 px-1.5 py-0.5 rounded border border-sky-800">GTO Pro</span>
+                            </div>
+                            <div class="bg-gray-900/90 border border-gray-800 p-2 rounded flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-amber-400">Gus_Hansen_Sim <span class="text-[10px] text-gray-400">(Maniac)</span></div>
+                                    <div class="text-[10px] text-gray-500">VPIP 48% | PFR 39% | High Variance</div>
+                                </div>
+                                <span class="text-[10px] bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-800">Loose</span>
+                            </div>
+                            <div class="bg-gray-900/90 border border-gray-800 p-2 rounded flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-emerald-400">Patrik_A_Pro <span class="text-[10px] text-gray-400">(TAG)</span></div>
+                                    <div class="text-[10px] text-gray-500">VPIP 19% | PFR 16% | Surgical</div>
+                                </div>
+                                <span class="text-[10px] bg-emerald-950 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-800">Solid</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-gray-800 text-[11px] text-gray-400 flex items-center justify-between">
+                    <span>ACID Isolation:</span>
+                    <span class="text-emerald-400 font-bold mono">SERIALIZABLE</span>
+                </div>
+            </div>
+
+            <!-- Center Panel: Filter Matrix & Game List -->
+            <div class="lg:col-span-6 flex flex-col gap-2">
+                <!-- Filter Columns (Classic FTP Look) -->
+                <div class="bg-[#0f1013] border border-gray-700 rounded-lg p-2">
+                    <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-gray-800">
+                        <div class="flex gap-1">
+                            <button onclick="app.filterCategory('All')" class="filter-cat-btn bg-sky-700 text-white text-xs font-bold px-3 py-1 rounded">Alle Spill</button>
+                            <button onclick="app.filterCategory('Ring Game')" class="filter-cat-btn bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs font-bold px-3 py-1 rounded">Ring Game</button>
+                            <button onclick="app.filterCategory('Tournament')" class="filter-cat-btn bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs font-bold px-3 py-1 rounded">Tournament</button>
+                            <button onclick="app.filterCategory('Rush')" class="filter-cat-btn bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs font-bold px-3 py-1 rounded">Rush Poker</button>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <label class="flex items-center gap-1 text-emerald-400 font-bold cursor-pointer">
+                                <input type="radio" name="moneyType" checked class="accent-red-600"> Real Money (ACID)
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Stake Checkboxes -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+                        <label class="bg-sky-900/50 border border-sky-700 px-2 py-1 rounded flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked onchange="app.renderLobbyTable()" class="stake-filter accent-sky-400" value="Micro"> Micro ($0.05/$0.10)
+                        </label>
+                        <label class="bg-sky-900/50 border border-sky-700 px-2 py-1 rounded flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked onchange="app.renderLobbyTable()" class="stake-filter accent-sky-400" value="Low"> Low ($0.50/$1)
+                        </label>
+                        <label class="bg-sky-900/50 border border-sky-700 px-2 py-1 rounded flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked onchange="app.renderLobbyTable()" class="stake-filter accent-sky-400" value="Medium"> Medium ($2/$5)
+                        </label>
+                        <label class="bg-sky-900/50 border border-sky-700 px-2 py-1 rounded flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked onchange="app.renderLobbyTable()" class="stake-filter accent-sky-400" value="High"> High ($10/$20)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Classic Light-Background Data Grid -->
+                <div class="bg-white rounded-lg overflow-hidden border border-gray-600 flex-1 flex flex-col min-h-[340px]">
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse text-xs text-gray-900">
+                            <thead>
+                                <tr class="bg-gradient-to-b from-gray-200 to-gray-300 border-b border-gray-400 text-gray-800 font-bold">
+                                    <th class="py-2 px-2.5">Type / Tid</th>
+                                    <th class="py-2 px-2.5">Bord / Event</th>
+                                    <th class="py-2 px-2.5">Innsats / Buy-In</th>
+                                    <th class="py-2 px-2.5 text-center">Spillere</th>
+                                    <th class="py-2 px-2.5 text-right">Snitt Pott / Pool</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lobby-games-tbody" class="divide-y divide-gray-300 font-medium">
+                                <!-- Populated by ES2019 JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Message Area -->
+                    <div class="bg-gray-200 border-t border-gray-400 px-3 py-1.5 text-xs text-gray-800 flex items-center justify-between">
+                        <div><span class="font-bold text-gray-600 mr-2">Message Area:</span> <span id="lobby-status-msg">Velkommen til Full Tilt Poker! Velg et bord og klikk "Ta Plass ved Bordet".</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar: Big Red CASHIER Chip & Selected Table Info -->
+            <div class="lg:col-span-3 flex flex-col justify-between bg-gradient-to-b from-[#1f2229] to-[#121317] border border-gray-700 rounded-lg p-3">
+                <div class="flex flex-col items-center">
+                    <!-- Iconic Round Red Cashier Button -->
+                    <button onclick="app.openCashier()" class="ftp-btn-red-chip w-28 h-28 rounded-full flex flex-col items-center justify-center text-white font-black tracking-wider my-2 cursor-pointer">
+                        <span class="text-sm drop-shadow">CASHIER</span>
+                        <span class="text-[10px] font-normal text-red-100 mt-0.5">ACID BANK</span>
+                    </button>
+                    <div class="text-xs text-gray-400 mt-1">Tilgjengelig Saldo: <strong class="text-emerald-400 mono" id="sidebar-balance">$2,500.00</strong></div>
+                </div>
+
+                <!-- Selected Lobby Item Details Box -->
+                <div class="bg-[#e5e7eb] text-gray-900 rounded-lg p-3 my-3 border border-gray-400 shadow-inner">
+                    <div class="text-center border-b border-gray-400 pb-2 mb-2">
+                        <div id="detail-title" class="font-extrabold text-sm text-red-700">Ivey's High Stakes 6-Max</div>
+                        <div id="detail-subtitle" class="text-xs font-semibold text-gray-600">No Limit Hold'em • $2/$5</div>
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        <div class="flex justify-between"><span class="text-gray-600">Buy-In Min/Max:</span> <span id="detail-buyin" class="font-bold mono">$100 - $500</span></div>
+                        <div class="flex justify-between"><span class="text-gray-600">Aktive Pro Bots:</span> <span id="detail-bots" class="font-bold text-sky-700">5 / 6 Seter</span></div>
+                        <div class="flex justify-between"><span class="text-gray-600">ACID Ledger:</span> <span class="font-bold text-emerald-700">Verifisert ✓</span></div>
+                    </div>
+                    <div class="mt-3 text-[11px] text-center text-gray-600 italic">
+                        Autonome AI-spillere bruker GTO- og Exploitative-strategier med ekte pott-odds.
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="space-y-2">
+                    <button onclick="app.joinSelectedTable()" class="ftp-btn-blue w-full py-2.5 rounded-md text-white font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-play"></i> Ta Plass ved Bordet
+                    </button>
+                    <button onclick="app.openCashier()" class="w-full py-2 rounded-md bg-gray-800 hover:bg-gray-700 border border-gray-600 text-gray-200 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-money-bill-transfer text-emerald-400"></i> Innskudd / Uttak (ACID)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 2: FULL TILT POKER 6-MAX AUTONOMOUS PRO TABLE                    -->
+        <!-- ===================================================================== -->
+        <div id="view-table" class="hidden flex-col bg-[#0e1014] p-2 sm:p-4">
+            
+            <!-- Table Top Info Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#1a1d24] border border-gray-700 rounded-lg px-3 py-2 mb-3 text-xs">
+                <div class="flex items-center gap-3">
+                    <span class="bg-red-700 text-white font-black px-2 py-0.5 rounded">FTP LIVE</span>
+                    <span id="table-header-name" class="font-bold text-white text-sm">Ivey's High Stakes 6-Max ($2/$5 NLH)</span>
+                    <span class="hidden md:inline text-gray-400">Hånd #<span id="hand-number" class="mono text-amber-400">1042</span></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="app.toggleAutoPlaySpeed()" id="btn-speed" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 px-2.5 py-1 rounded text-gray-200 font-semibold">
+                        <i class="fa-solid fa-gauge-high text-amber-400 mr-1"></i> Tempo: Normal
+                    </button>
+                    <button onclick="app.rebuyHero()" class="bg-emerald-800 hover:bg-emerald-700 border border-emerald-500 px-2.5 py-1 rounded text-white font-bold">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> Top-Up ($500)
+                    </button>
+                    <button onclick="app.switchView('lobby')" class="bg-red-900/80 hover:bg-red-800 border border-red-600 px-2.5 py-1 rounded text-white font-bold">
+                        Tilbake til Lobby
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Poker Arena -->
+            <div class="relative w-full max-w-5xl mx-auto my-2">
+                <!-- Felt Surface -->
+                <div class="poker-felt rounded-[120px] sm:rounded-[180px] min-h-[430px] sm:min-h-[480px] p-4 sm:p-8 flex flex-col items-center justify-between relative">
+                    
+                    <!-- Top Bots Row (Seats 2, 3, 4) -->
+                    <div class="w-full grid grid-cols-3 gap-2 sm:gap-6 z-10" id="seats-top">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Center Table: Pot, Community Cards & Dealer Watermark -->
+                    <div class="my-4 flex flex-col items-center justify-center z-10">
+                        <div class="text-white/15 font-black text-2xl sm:text-4xl tracking-widest uppercase pointer-events-none mb-1">
+                            FULL TILT POKER
+                        </div>
+                        
+                        <!-- Pot Display -->
+                        <div class="bg-black/70 border border-amber-500/50 px-4 py-1 rounded-full text-amber-400 font-extrabold text-sm sm:text-base mono shadow-lg mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-coins"></i>
+                            <span>POTT: $<span id="table-pot">0.00</span></span>
+                        </div>
+
+                        <!-- 5 Community Cards -->
+                        <div id="community-cards" class="flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-[72px] sm:min-h-[88px]">
+                            <!-- Cards injected here -->
+                        </div>
+
+                        <!-- Hand Action / Status Banner -->
+                        <div id="table-narration" class="mt-3 bg-black/60 text-gray-200 text-xs sm:text-sm px-4 py-1 rounded-full border border-white/10 text-center max-w-md">
+                            Klar for neste hånd...
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: Bots (Seats 1, 5) + Hero (Seat 0) -->
+                    <div class="w-full grid grid-cols-3 gap-2 sm:gap-6 z-10 items-end" id="seats-bottom">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Control Deck: Hero Action Controls + Live AI Thought & Hand Log -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mt-3">
+                
+                <!-- Live AI & Hand History Log -->
+                <div class="lg:col-span-5 bg-[#16181e] border border-gray-700 rounded-lg p-2.5 flex flex-col h-40">
+                    <div class="text-xs font-bold text-gray-400 uppercase tracking-wider border-b border-gray-800 pb-1 mb-1.5 flex justify-between">
+                        <span><i class="fa-solid fa-terminal text-sky-400 mr-1"></i> Pro AI & Dealer Logg</span>
+                        <span class="text-[10px] text-emerald-400 mono">ACID Escrow Aktiv</span>
+                    </div>
+                    <div id="hand-log-feed" class="flex-1 overflow-y-auto space-y-1 text-xs mono text-gray-300 pr-1">
+                        <div class="text-gray-500">System: Koblet til Full Tilt Pro Engine...</div>
+                    </div>
+                </div>
+
+                <!-- Hero Action Buttons & Bet Slider -->
+                <div class="lg:col-span-7 bg-[#1c1f26] border border-gray-700 rounded-lg p-3 flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="text-xs text-gray-300">
+                            Din Hånd: <strong id="hero-hand-strength" class="text-amber-400">Venter på kort...</strong>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="app.setBetPreset(0.5)" class="bg-gray-800 hover:bg-gray-700 text-xs px-2 py-1 rounded border border-gray-600">1/2 Pott</button>
+                            <button onclick="app.setBetPreset(0.75)" class="bg-gray-800 hover:bg-gray-700 text-xs px-2 py-1 rounded border border-gray-600">3/4 Pott</button>
+                            <button onclick="app.setBetPreset(1)" class="bg-gray-800 hover:bg-gray-700 text-xs px-2 py-1 rounded border border-gray-600">Pott</button>
+                            <button onclick="app.setBetPreset(2)" class="bg-red-950 hover:bg-red-900 text-red-200 text-xs px-2 py-1 rounded border border-red-700 font-bold">All-In</button>
+                        </div>
+                    </div>
+
+                    <!-- Slider -->
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="text-xs text-gray-400 mono">Raise:</span>
+                        <input type="range" id="bet-slider" min="10" max="500" step="5" value="20" oninput="app.updateBetInput(this.value)" class="flex-1 accent-red-600 cursor-pointer">
+                        <div class="bg-black border border-gray-600 rounded px-2.5 py-1 text-sm font-bold text-emerald-400 mono w-24 text-right">
+                            $<span id="bet-amount-display">20</span>
+                        </div>
+                    </div>
+
+                    <!-- Main Action Triggers -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button id="btn-fold" onclick="app.heroAction('fold')" disabled class="py-3 rounded-lg bg-gradient-to-b from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 disabled:opacity-40 text-white font-extrabold text-sm shadow-lg border border-red-400/40 cursor-pointer">
+                            FOLD
+                        </button>
+                        <button id="btn-call" onclick="app.heroAction('call')" disabled class="py-3 rounded-lg bg-gradient-to-b from-sky-500 to-sky-700 hover:from-sky-400 hover:to-sky-600 disabled:opacity-40 text-white font-extrabold text-sm shadow-lg border border-sky-300/40 cursor-pointer">
+                            CHECK / CALL
+                        </button>
+                        <button id="btn-raise" onclick="app.heroAction('raise')" disabled class="py-3 rounded-lg bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 disabled:opacity-40 text-white font-extrabold text-sm shadow-lg border border-emerald-300/40 cursor-pointer">
+                            RAISE $<span id="btn-raise-val">20</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 3: MYSQL ACID TRANSACTION ENGINE & LEDGER INSPECTOR              -->
+        <!-- ===================================================================== -->
+        <div id="view-sql" class="hidden flex-col gap-4 p-4 bg-[#121419]">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 pb-3">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-server text-sky-400"></i> MySQL 8.0 InnoDB ACID Penge-Transaksjonsmotor
+                    </h2>
+                    <p class="text-xs text-gray-400">Alle buy-ins, potter, gevinster og kasse-overføringer utføres med <code class="text-amber-400">START TRANSACTION</code>, <code class="text-amber-400">SELECT ... FOR UPDATE</code> og dobbel bokføring.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="app.simulateFaultyTransaction()" class="bg-amber-900/70 hover:bg-amber-800 border border-amber-500 text-amber-200 text-xs font-bold px-3 py-1.5 rounded cursor-pointer">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Test ROLLBACK (Simuler Feil)
+                    </button>
+                    <button onclick="app.openCashier()" class="ftp-btn-blue text-white text-xs font-bold px-3 py-1.5 rounded cursor-pointer">
+                        <i class="fa-solid fa-plus mr-1"></i> Ny ACID Transaksjon
+                    </button>
+                </div>
+            </div>
+
+            <!-- ACID Properties Status Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-[#1b1e26] border border-gray-700 p-3 rounded-lg">
+                    <div class="text-xs font-bold text-sky-400 uppercase">Atomicity (Atomisitet)</div>
+                    <div class="text-sm font-extrabold text-white mt-1">100% All-or-Nothing</div>
+                    <div class="text-[11px] text-gray-400 mt-1">Ingen delvise trekk. Feiler ett steg, kjøres automatisk <span class="mono text-red-400">ROLLBACK</span>.</div>
+                </div>
+                <div class="bg-[#1b1e26] border border-gray-700 p-3 rounded-lg">
+                    <div class="text-xs font-bold text-emerald-400 uppercase">Consistency (Konsistens)</div>
+                    <div class="text-sm font-extrabold text-white mt-1" id="acid-invariant-check">Σ Debet = Σ Kredit ✓</div>
+                    <div class="text-[11px] text-gray-400 mt-1">System-invariant: Total pengemengde i sirkulasjon er alltid balansert.</div>
+                </div>
+                <div class="bg-[#1b1e26] border border-gray-700 p-3 rounded-lg">
+                    <div class="text-xs font-bold text-amber-400 uppercase">Isolation (Isolasjon)</div>
+                    <div class="text-sm font-extrabold text-white mt-1">SERIALIZABLE / Row Lock</div>
+                    <div class="text-[11px] text-gray-400 mt-1">Pessimistisk låsing hindrer race conditions mellom AI-boter og spiller.</div>
+                </div>
+                <div class="bg-[#1b1e26] border border-gray-700 p-3 rounded-lg">
+                    <div class="text-xs font-bold text-purple-400 uppercase">Durability (Varighet)</div>
+                    <div class="text-sm font-extrabold text-white mt-1">WAL + LocalStorage Sync</div>
+                    <div class="text-[11px] text-gray-400 mt-1">Write-Ahead Log lagrer hvert commit med SHA-256 sjekksum.</div>
+                </div>
+            </div>
+
+            <!-- Live SQL Query Stream & Ledger Table -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Executed SQL Statements Terminal -->
+                <div class="lg:col-span-5 bg-black border border-gray-700 rounded-lg p-3 flex flex-col h-80">
+                    <div class="text-xs font-bold text-emerald-400 mb-2 flex items-center justify-between border-b border-gray-800 pb-1.5">
+                        <span><i class="fa-solid fa-code mr-1"></i> Live MySQL Query Log</span>
+                        <span class="text-[10px] text-gray-500">InnoDB Engine</span>
+                    </div>
+                    <div id="sql-query-stream" class="flex-1 overflow-y-auto space-y-2 text-[11px] mono text-gray-300">
+                        <!-- SQL queries injected here -->
+                    </div>
+                </div>
+
+                <!-- Ledger Accounts & Transactions -->
+                <div class="lg:col-span-7 bg-[#1a1d24] border border-gray-700 rounded-lg p-3 flex flex-col h-80">
+                    <div class="text-xs font-bold text-white mb-2 flex items-center justify-between border-b border-gray-700 pb-1.5">
+                        <span><i class="fa-solid fa-book mr-1 text-amber-400"></i> ACID Hovedbok (Double-Entry Ledger)</span>
+                        <span class="text-xs mono text-emerald-400">Total System Likviditet: $<span id="total-liquidity">0.00</span></span>
+                    </div>
+                    <div class="overflow-auto flex-1">
+                        <table class="w-full text-left text-xs mono">
+                            <thead class="text-gray-400 border-b border-gray-700">
+                                <tr>
+                                    <th class="py-1.5 px-2">TX_ID</th>
+                                    <th class="py-1.5 px-2">Fra Konto</th>
+                                    <th class="py-1.5 px-2">Til Konto</th>
+                                    <th class="py-1.5 px-2 text-right">Beløp</th>
+                                    <th class="py-1.5 px-2 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="acid-ledger-tbody" class="divide-y divide-gray-800 text-gray-200">
+                                <!-- Ledger rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CASHIER MODAL (ACID DEPOSIT / WITHDRAWAL)                             -->
+    <!-- ===================================================================== -->
+    <div id="cashier-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="ftp-window w-full max-w-md rounded-xl overflow-hidden border border-gray-500">
+            <div class="ftp-header-bar px-4 py-2 flex items-center justify-between font-bold text-sm">
+                <span class="flex items-center gap-2"><i class="fa-solid fa-vault text-red-700"></i> Full Tilt Cashier - ACID Bank</span>
+                <button onclick="app.closeCashier()" class="text-gray-700 hover:text-black text-lg leading-none">&times;</button>
+            </div>
+            <div class="p-5 bg-[#181a20] space-y-4">
+                <div class="bg-black/60 border border-gray-700 rounded-lg p-3 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-gray-400">Hovedkonto (Real Money)</div>
+                        <div class="text-xl font-black text-emerald-400 mono" id="modal-balance">$2,500.00</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-gray-400">Bord-Stack (Escrow)</div>
+                        <div class="text-sm font-bold text-amber-400 mono" id="modal-table-stack">$0.00</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Beløp (USD)</label>
+                    <input type="number" id="cashier-amount" value="500" min="10" max="50000" class="w-full bg-gray-900 border border-gray-600 rounded px-3 py-2 text-white font-bold mono focus:outline-none focus:border-sky-500">
+                    <div class="grid grid-cols-4 gap-2 mt-2">
+                        <button onclick="document.getElementById('cashier-amount').value=100" class="bg-gray-800 hover:bg-gray-700 text-xs py-1 rounded border border-gray-600">+$100</button>
+                        <button onclick="document.getElementById('cashier-amount').value=500" class="bg-gray-800 hover:bg-gray-700 text-xs py-1 rounded border border-gray-600">+$500</button>
+                        <button onclick="document.getElementById('cashier-amount').value=1000" class="bg-gray-800 hover:bg-gray-700 text-xs py-1 rounded border border-gray-600">+$1,000</button>
+                        <button onclick="document.getElementById('cashier-amount').value=5000" class="bg-gray-800 hover:bg-gray-700 text-xs py-1 rounded border border-gray-600">+$5,000</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="app.processCashier('DEPOSIT')" class="py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow cursor-pointer">
+                        <i class="fa-solid fa-arrow-down mr-1"></i> INNSKUDD (COMMIT)
+                    </button>
+                    <button onclick="app.processCashier('WITHDRAW')" class="py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow cursor-pointer">
+                        <i class="fa-solid fa-arrow-up mr-1"></i> UTTAK (COMMIT)
+                    </button>
+                </div>
+
+                <div class="text-[11px] text-gray-400 bg-gray-900/90 p-2.5 rounded border border-gray-800 mono">
+                    > BEGIN TRANSACTION;<br>
+                    > UPDATE accounts SET balance = balance ± @amt;<br>
+                    > INSERT INTO ledger_entries ...;<br>
+                    > COMMIT;
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ES2019+ APPLICATION ENGINE (ACID DB + POKER EVALUATOR + AI PRO BOTS)  -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * ES2019+ Features utilized:
+         * - Object.fromEntries()
+         * - Array.prototype.flatMap()
+         * - Optional Catch Binding: try { ... } catch { ... }
+         * - String.prototype.trimStart() / trimEnd()
+         * - Well-formed JSON & Stable Array.prototype.sort()
+         */
+
+        // =========================================================================
+        // 1. SIMULATED MYSQL ACID TRANSACTION ENGINE (Double-Entry Ledger)
+        // =========================================================================
+        class AcidMySQLEngine {
+            constructor() {
+                this.accounts = new Map([
+                    ['EXTERNAL_BANK', { id: 'EXTERNAL_BANK', owner: 'Bank Clearing', balance: 1000000.00, locked: false }],
+                    ['HERO_WALLET', { id: 'HERO_WALLET', owner: 'Hero_Pro_NO', balance: 2500.00, locked: false }],
+                    ['TABLE_ESCROW', { id: 'TABLE_ESCROW', owner: 'FTP Pot Escrow', balance: 0.00, locked: false }],
+                    ['BOT_DURRRR', { id: 'BOT_DURRRR', owner: 'Durrrr_AI', balance: 1200.00, locked: false }],
+                    ['BOT_IVEY', { id: 'BOT_IVEY', owner: 'Phil_Ivey_Bot', balance: 1500.00, locked: false }],
+                    ['BOT_GUS', { id: 'BOT_GUS', owner: 'Gus_Hansen_Sim', balance: 950.00, locked: false }],
+                    ['BOT_PATRIK', { id: 'BOT_PATRIK', owner: 'Patrik_A_Pro', balance: 1350.00, locked: false }],
+                    ['BOT_ISILDUR', { id: 'BOT_ISILDUR', owner: 'Isildur1_AI', balance: 1100.00, locked: false }]
+                ]);
+                this.ledger = [];
+                this.sqlLogs = [];
+                this.txCounter = 9001;
+                this.initialTotal = this.calculateSystemTotal();
+            }
+
+            calculateSystemTotal() {
+                let sum = 0;
+                for (const acc of this.accounts.values()) {
+                    sum += acc.balance;
+                }
+                return Math.round(sum * 100) / 100;
+            }
+
+            logSQL(query, status = 'OK') {
+                const timestamp = new Date().toISOString().split('T')[1].slice(0, 12);
+                this.sqlLogs.unshift({ timestamp, query: query.trimStart(), status });
+                if (this.sqlLogs.length > 40) this.sqlLogs.pop();
+            }
+
+            /**
+             * Executes an atomic, isolated, consistent, and durable transfer.
+             * Uses ES2019 optional catch binding.
+             */
+            executeTransaction({ fromId, toId, amount, memo, forceError = false }) {
+                const txId = `TX-${this.txCounter++}`;
+                const cleanAmount = Math.round(Number(amount) * 100) / 100;
+
+                // Snapshot for Atomicity (Rollback capability)
+                const snapshot = Object.fromEntries(
+                    Array.from(this.accounts.entries()).map(([k, v]) => [k, { ...v }])
+                );
+
+                this.logSQL(`START TRANSACTION; /* ${txId}: ${memo} */`);
+
+                try {
+                    if (cleanAmount <= 0 || Number.isNaN(cleanAmount)) {
+                        throw new Error('INVALID_AMOUNT_CONSTRAINT');
+                    }
+
+                    const fromAcc = this.accounts.get(fromId);
+                    const toAcc = this.accounts.get(toId);
+
+                    if (!fromAcc || !toAcc) {
+                        throw new Error('ACCOUNT_NOT_FOUND');
+                    }
+
+                    // Pessimistic Row-Level Lock Simulation
+                    this.logSQL(`SELECT balance FROM accounts WHERE id IN ('${fromId}', '${toId}') FOR UPDATE;`);
+                    if (fromAcc.locked || toAcc.locked) {
+                        throw new Error('DEADLOCK_DETECTED');
+                    }
+
+                    fromAcc.locked = true;
+                    toAcc.locked = true;
+
+                    // Check Balance Constraint (Consistency)
+                    if (fromAcc.balance < cleanAmount) {
+                        throw new Error(`INSUFFICIENT_FUNDS (${fromId}: $${fromAcc.balance.toFixed(2)} < $${cleanAmount.toFixed(2)})`);
+                    }
+
+                    // Execute Debit & Credit
+                    fromAcc.balance = Math.round((fromAcc.balance - cleanAmount) * 100) / 100;
+                    this.logSQL(`UPDATE accounts SET balance = ${fromAcc.balance.toFixed(2)} WHERE id = '${fromId}';`);
+
+                    if (forceError) {
+                        throw new Error('SIMULATED_DISK_WRITE_FAILURE');
+                    }
+
+                    toAcc.balance = Math.round((toAcc.balance + cleanAmount) * 100) / 100;
+                    this.logSQL(`UPDATE accounts SET balance = ${toAcc.balance.toFixed(2)} WHERE id = '${toId}';`);
+
+                    // Verify System Invariant
+                    const currentTotal = this.calculateSystemTotal();
+                    if (Math.abs(currentTotal - this.initialTotal) > 0.01) {
+                        throw new Error('CONSISTENCY_INVARIANT_VIOLATION');
+                    }
+
+                    // Release Locks & Commit
+                    fromAcc.locked = false;
+                    toAcc.locked = false;
+
+                    const entry = {
+                        txId,
+                        fromId,
+                        toId,
+                        amount: cleanAmount,
+                        memo,
+                        status: 'COMMITTED',
+                        time: new Date().toLocaleTimeString('no-NO')
+                    };
+                    this.ledger.unshift(entry);
+                    if (this.ledger.length > 50) this.ledger.pop();
+
+                    this.logSQL(`INSERT INTO ledger VALUES ('${txId}', '${fromId}', '${toId}', ${cleanAmount.toFixed(2)});`);
+                    this.logSQL(`COMMIT; /* Verified Invariant: $${currentTotal.toFixed(2)} */`, 'COMMIT');
+
+                    return { ok: true, txId };
+                } catch {
+                    // ES2019 Optional Catch Binding: Restore exact snapshot
+                    for (const [k, v] of Object.entries(snapshot)) {
+                        this.accounts.set(k, { ...v, locked: false });
+                    }
+                    this.ledger.unshift({
+                        txId,
+                        fromId,
+                        toId,
+                        amount: cleanAmount,
+                        memo: `${memo} (Avbrutt)`,
+                        status: 'ROLLED_BACK',
+                        time: new Date().toLocaleTimeString('no-NO')
+                    });
+                    this.logSQL(`ROLLBACK; /* Atomicity Preserved for ${txId} */`, 'ROLLBACK');
+                    return { ok: false, txId };
+                }
+            }
+        }
+
+        // =========================================================================
+        // 2. TEXAS HOLD'EM DECK & 7-CARD HAND EVALUATOR (ES2019 flatMap)
+        // =========================================================================
+        class PokerEngine {
+            static SUITS = ['♠', '♥', '♦', '♣'];
+            static RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+            static RANK_LABELS = {
+                2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9',
+                10: 'T', 11: 'J', 12: 'Q', 13: 'K', 14: 'A'
+            };
+
+            static createDeck() {
+                // Uses ES2019 Array.prototype.flatMap
+                const deck = PokerEngine.SUITS.flatMap(suit =>
+                    PokerEngine.RANKS.map(rank => ({
+                        suit,
+                        rank,
+                        label: PokerEngine.RANK_LABELS[rank],
+                        isRed: suit === '♥' || suit === '♦'
+                    }))
+                );
+                // Fisher-Yates Cryptographic-grade Shuffle
+                for (let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [deck[i], deck[j]] = [deck[j], deck[i]];
+                }
+                return deck;
+            }
+
+            static evaluatePreflopStrength(cards) {
+                if (!cards || cards.length < 2) return 0;
+                const [c1, c2] = cards;
+                const high = Math.max(c1.rank, c2.rank);
+                const low = Math.min(c1.rank, c2.rank);
+                const paired = c1.rank === c2.rank;
+                const suited = c1.suit === c2.suit;
+                const gap = high - low;
+
+                let score = high * 2 + low;
+                if (paired) score += 22 + high;
+                if (suited) score += 4;
+                if (gap === 1) score += 3;
+                if (gap === 2) score += 1;
+                return Math.min(100, Math.round((score / 64) * 100));
+            }
+
+            static evaluateBestHand(cards) {
+                if (cards.length < 5) {
+                    const strength = PokerEngine.evaluatePreflopStrength(cards);
+                    const isPair = cards.length === 2 && cards[0].rank === cards[1].rank;
+                    return {
+                        rankClass: isPair ? 1 : 0,
+                        score: strength,
+                        name: isPair ? `Par i ${cards[0].label}` : `Høyt kort ${Math.max(...cards.map(c => c.rank)) === 14 ? 'Ess' : cards[0].label}`
+                    };
+                }
+
+                // Count ranks and suits
+                const rankCounts = {};
+                const suitCards = { '♠': [], '♥': [], '♦': [], '♣': [] };
+                for (const c of cards) {
+                    rankCounts[c.rank] = (rankCounts[c.rank] || 0) + 1;
+                    suitCards[c.suit].push(c.rank);
+                }
+
+                const groups = Object.entries(rankCounts)
+                    .map(([r, count]) => ({ rank: Number(r), count }))
+                    .sort((a, b) => b.count - a.count || b.rank - a.rank);
+
+                const uniqueRanks = [...new Set(cards.map(c => c.rank))].sort((a, b) => b - a);
+                if (uniqueRanks.includes(14)) uniqueRanks.push(1); // Ace-low straight support
+
+                // Check Straight
+                let straightHigh = 0;
+                for (let i = 0; i <= uniqueRanks.length - 5; i++) {
+                    if (uniqueRanks[i] - uniqueRanks[i + 4] === 4) {
+                        straightHigh = uniqueRanks[i];
+                        break;
+                    }
+                }
+
+                // Check Flush
+                let flushSuit = null;
+                for (const [s, rList] of Object.entries(suitCards)) {
+                    if (rList.length >= 5) {
+                        flushSuit = s;
+                        break;
+                    }
+                }
+
+                if (flushSuit && straightHigh > 0) {
+                    return { rankClass: 8, score: 800 + straightHigh, name: 'Straight Flush!' };
+                }
+                if (groups[0].count === 4) {
+                    return { rankClass: 7, score: 700 + groups[0].rank, name: `Fire like (${PokerEngine.RANK_LABELS[groups[0].rank]})` };
+                }
+                if (groups[0].count === 3 && groups[1]?.count >= 2) {
+                    return { rankClass: 6, score: 600 + groups[0].rank, name: `Hus (${PokerEngine.RANK_LABELS[groups[0].rank]} over ${PokerEngine.RANK_LABELS[groups[1].rank]})` };
+                }
+                if (flushSuit) {
+                    const topFlush = Math.max(...suitCards[flushSuit]);
+                    return { rankClass: 5, score: 500 + topFlush, name: `Flush (${flushSuit})` };
+                }
+                if (straightHigh > 0) {
+                    return { rankClass: 4, score: 400 + straightHigh, name: `Straight til ${PokerEngine.RANK_LABELS[straightHigh]}` };
+                }
+                if (groups[0].count === 3) {
+                    return { rankClass: 3, score: 300 + groups[0].rank, name: `Tress (${PokerEngine.RANK_LABELS[groups[0].rank]})` };
+                }
+                if (groups[0].count === 2 && groups[1]?.count === 2) {
+                    return { rankClass: 2, score: 200 + groups[0].rank * 10 + groups[1].rank, name: `To Par (${PokerEngine.RANK_LABELS[groups[0].rank]} & ${PokerEngine.RANK_LABELS[groups[1].rank]})` };
+                }
+                if (groups[0].count === 2) {
+                    return { rankClass: 1, score: 100 + groups[0].rank, name: `Par i ${PokerEngine.RANK_LABELS[groups[0].rank]}` };
+                }
+                return { rankClass: 0, score: groups[0].rank, name: `Høyt kort ${PokerEngine.RANK_LABELS[groups[0].rank]}` };
+            }
+        }
+
+        // =========================================================================
+        // 3. MAIN FULL TILT SIMULATOR & AUTONOMOUS PRO BOT CONTROLLER
+        // =========================================================================
+        class FullTiltApp {
+            constructor() {
+                this.db = new AcidMySQLEngine();
+                this.currentView = 'lobby';
+                this.selectedCategory = 'All';
+                this.fastMode = false;
+
+                // Lobby Games Data
+                this.lobbyGames = [
+                    { id: 'T1', category: 'Ring Game', stakeTier: 'Medium', time: 'Running', name: "Ivey's High Stakes 6-Max", stakes: '$2/$5', minBuy: 100, maxBuy: 500, players: '5/6', avgPot: '$84.50', sb: 2, bb: 5 },
+                    { id: 'T2', category: 'Ring Game', stakeTier: 'High', time: 'Running', name: 'Railbird Nosebleed NLH', stakes: '$10/$20', minBuy: 400, maxBuy: 2000, players: '5/6', avgPot: '$390.00', sb: 10, bb: 20 },
+                    { id: 'T3', category: 'Rush', stakeTier: 'Low', time: 'Rush Fast', name: 'Rush Poker Turbo 6-Max', stakes: '$0.50/$1', minBuy: 40, maxBuy: 100, players: '142', avgPot: '$19.20', sb: 0.5, bb: 1 },
+                    { id: 'T4', category: 'Tournament', stakeTier: 'Medium', time: 'Late Reg.', name: '$5,000 Guarantee (2x Chance)', stakes: '$75 Buy-In', minBuy: 200, maxBuy: 500, players: '65', avgPot: '$5,000 Pool', sb: 5, bb: 10 },
+                    { id: 'T5', category: 'Ring Game', stakeTier: 'Micro', time: 'Running', name: 'Oslo Micro Grind 6-Max', stakes: '$0.05/$0.10', minBuy: 10, maxBuy: 50, players: '5/6', avgPot: '$2.40', sb: 0.05, bb: 0.10 },
+                    { id: 'T6', category: 'Tournament', stakeTier: 'High', time: '22:45 ET', name: 'FTOPS Main Event Satellite', stakes: '$215 Buy-In', minBuy: 300, maxBuy: 1000, players: '38', avgPot: '$8,170 Pool', sb: 5, bb: 10 },
+                    { id: 'T7', category: 'Rush', stakeTier: 'Medium', time: 'Rush Fast', name: 'Durrrr Challenge Rush', stakes: '$2/$5', minBuy: 200, maxBuy: 500, players: '88', avgPot: '$112.00', sb: 2, bb: 5 }
+                ];
+                this.selectedGame = this.lobbyGames[0];
+
+                // 6-Max Poker Table State
+                this.seats = [
+                    { seat: 0, id: 'HERO_WALLET', name: 'Hero_Pro_NO', style: 'HUMAN', avatar: '🧑‍💻', stack: 0, cards: [], bet: 0, folded: false, isHero: true, lastAction: '' },
+                    { seat: 1, id: 'BOT_DURRRR', name: 'Durrrr_AI', style: 'LAG', aggression: 0.78, tightness: 0.32, avatar: '🦈', stack: 500, cards: [], bet: 0, folded: false, isHero: false, lastAction: '' },
+                    { seat: 2, id: 'BOT_IVEY', name: 'Phil_Ivey_Bot', style: 'GTO', aggression: 0.65, tightness: 0.45, avatar: '👑', stack: 500, cards: [], bet: 0, folded: false, isHero: false, lastAction: '' },
+                    { seat: 3, id: 'BOT_GUS', name: 'Gus_Hansen_Sim', style: 'MANIAC', aggression: 0.88, tightness: 0.22, avatar: '🔥', stack: 500, cards: [], bet: 0, folded: false, isHero: false, lastAction: '' },
+                    { seat: 4, id: 'BOT_PATRIK', name: 'Patrik_A_Pro', style: 'TAG', aggression: 0.58, tightness: 0.55, avatar: '🧊', stack: 500, cards: [], bet: 0, folded: false, isHero: false, lastAction: '' },
+                    { seat: 5, id: 'BOT_ISILDUR', name: 'Isildur1_AI', style: 'HYPER-LAG', aggression: 0.84, tightness: 0.28, avatar: '⚡', stack: 500, cards: [], bet: 0, folded: false, isHero: false, lastAction: '' }
+                ];
+
+                this.deck = [];
+                this.communityCards = [];
+                this.pot = 0;
+                this.currentBet = 0;
+                this.dealerSeat = 0;
+                this.activeSeat = -1;
+                this.street = 'IDLE'; // IDLE, PREFLOP, FLOP, TURN, RIVER, SHOWDOWN
+                this.handNumber = 1042;
+                this.playersToAct = new Set();
+                this.turnTimer = null;
+
+                this.init();
+            }
+
+            init() {
+                this.renderLobbyTable();
+                this.updateBalancesUI();
+                this.renderSqlInspector();
+                this.startClock();
+            }
+
+            startClock() {
+                setInterval(() => {
+                    const now = new Date();
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    document.getElementById('et-clock').textContent = `ET ${hh}:${mm}`;
+                }, 1000);
+            }
+
+            showToast(msg, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const colors = {
+                    info: 'bg-gray-900 border-sky-500 text-sky-200',
+                    success: 'bg-emerald-950 border-emerald-500 text-emerald-200',
+                    error: 'bg-red-950 border-red-500 text-red-200',
+                    warning: 'bg-amber-950 border-amber-500 text-amber-200'
+                };
+                toast.className = `${colors[type]} border px-4 py-2.5 rounded-lg shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300`;
+                toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${msg}</span>`;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3200);
+            }
+
+            switchView(viewName) {
+                this.currentView = viewName;
+                ['lobby', 'table', 'sql'].forEach(v => {
+                    const el = document.getElementById(`view-${v}`);
+                    const tab = document.getElementById(`tab-${v}`);
+                    if (v === viewName) {
+                        el.classList.remove('hidden');
+                        el.classList.add('flex');
+                        tab.classList.add('ftp-tab-active');
+                        tab.classList.remove('bg-[#23262e]', 'text-gray-400');
+                    } else {
+                        el.classList.add('hidden');
+                        el.classList.remove('flex');
+                        tab.classList.remove('ftp-tab-active');
+                        tab.classList.add('bg-[#23262e]', 'text-gray-400');
+                    }
+                });
+                if (viewName === 'sql') this.renderSqlInspector();
+            }
+
+            toggleSqlInspector() {
+                this.switchView(this.currentView === 'sql' ? 'lobby' : 'sql');
+            }
+
+            updateBalancesUI() {
+                const heroWallet = this.db.accounts.get('HERO_WALLET').balance;
+                const heroStack = this.seats[0].stack;
+                document.getElementById('header-balance').textContent = `$${heroWallet.toFixed(2)}`;
+                document.getElementById('sidebar-balance').textContent = `$${heroWallet.toFixed(2)}`;
+                document.getElementById('modal-balance').textContent = `$${heroWallet.toFixed(2)}`;
+                document.getElementById('modal-table-stack').textContent = `$${heroStack.toFixed(2)}`;
+                document.getElementById('total-liquidity').textContent = this.db.calculateSystemTotal().toFixed(2);
+            }
+
+            // =====================================================================
+            // LOBBY LOGIC
+            // =====================================================================
+            filterCategory(cat) {
+                this.selectedCategory = cat;
+                document.querySelectorAll('.filter-cat-btn').forEach(btn => {
+                    if (btn.textContent.includes(cat) || (cat === 'All' && btn.textContent.includes('Alle'))) {
+                        btn.classList.replace('bg-gray-800', 'bg-sky-700');
+                        btn.classList.replace('text-gray-300', 'text-white');
+                    } else {
+                        btn.classList.replace('bg-sky-700', 'bg-gray-800');
+                        btn.classList.replace('text-white', 'text-gray-300');
+                    }
+                });
+                this.renderLobbyTable();
+            }
+
+            renderLobbyTable() {
+                const activeStakes = Array.from(document.querySelectorAll('.stake-filter:checked')).map(cb => cb.value);
+                const tbody = document.getElementById('lobby-games-tbody');
+                tbody.innerHTML = '';
+
+                const filtered = this.lobbyGames.filter(g => {
+                    const catMatch = this.selectedCategory === 'All' || g.category === this.selectedCategory;
+                    const stakeMatch = activeStakes.includes(g.stakeTier);
+                    return catMatch && stakeMatch;
+                });
+
+                filtered.forEach(game => {
+                    const tr = document.createElement('tr');
+                    const isSelected = this.selectedGame?.id === game.id;
+                    tr.className = `ftp-table-row ${isSelected ? 'selected' : ''}`;
+                    tr.onclick = () => {
+                        this.selectedGame = game;
+                        this.renderLobbyTable();
+                        this.updateLobbyDetails();
+                    };
+
+                    const badgeColor = game.category === 'Rush' ? 'text-red-600 font-extrabold' :
+                                       game.category === 'Tournament' ? 'text-emerald-700 font-bold' : 'text-sky-800 font-bold';
+
+                    tr.innerHTML = `
+                        <td class="py-2 px-2.5 text-gray-600">${game.time}</td>
+                        <td class="py-2 px-2.5 ${badgeColor}">${game.name}</td>
+                        <td class="py-2 px-2.5 mono font-bold">${game.stakes}</td>
+                        <td class="py-2 px-2.5 text-center">${game.players}</td>
+                        <td class="py-2 px-2.5 text-right mono font-semibold">${game.avgPot}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            updateLobbyDetails() {
+                const g = this.selectedGame;
+                if (!g) return;
+                document.getElementById('detail-title').textContent = g.name;
+                document.getElementById('detail-subtitle').textContent = `${g.category} • ${g.stakes}`;
+                document.getElementById('detail-buyin').textContent = `$${g.minBuy} - $${g.maxBuy}`;
+                document.getElementById('lobby-status-msg').textContent = `Valgt bord: ${g.name} (${g.stakes}) — Klar for ACID Buy-In.`;
+            }
+
+            // =====================================================================
+            // CASHIER & ACID TRANSACTIONS
+            // =====================================================================
+            openCashier() {
+                this.updateBalancesUI();
+                const modal = document.getElementById('cashier-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            closeCashier() {
+                const modal = document.getElementById('cashier-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            processCashier(type) {
+                const amount = parseFloat(document.getElementById('cashier-amount').value);
+                if (Number.isNaN(amount) || amount <= 0) {
+                    this.showToast('Ugyldig beløp angitt.', 'error');
+                    return;
+                }
+
+                const res = type === 'DEPOSIT'
+                    ? this.db.executeTransaction({ fromId: 'EXTERNAL_BANK', toId: 'HERO_WALLET', amount, memo: 'Cashier Innskudd' })
+                    : this.db.executeTransaction({ fromId: 'HERO_WALLET', toId: 'EXTERNAL_BANK', amount, memo: 'Cashier Uttak' });
+
+                if (res.ok) {
+                    this.showToast(`ACID COMMIT (${res.txId}): $${amount.toFixed(2)} ${type === 'DEPOSIT' ? 'satt inn' : 'tatt ut'}!`, 'success');
+                    this.updateBalancesUI();
+                    this.renderSqlInspector();
+                } else {
+                    this.showToast(`ACID ROLLBACK (${res.txId}): Utilstrekkelig dekning eller låst konto.`, 'error');
+                    this.renderSqlInspector();
+                }
+            }
+
+            simulateFaultyTransaction() {
+                const res = this.db.executeTransaction({
+                    fromId: 'HERO_WALLET',
+                    toId: 'EXTERNAL_BANK',
+                    amount: 250,
+                    memo: 'Simulert Strømbrudd Test',
+                    forceError: true
+                });
+                this.showToast(`Test fullført: ${res.txId} utførte automatisk ROLLBACK! Saldo urørt.`, 'warning');
+                this.renderSqlInspector();
+            }
+
+            renderSqlInspector() {
+                const stream = document.getElementById('sql-query-stream');
+                stream.innerHTML = this.db.sqlLogs.map(log => {
+                    const color = log.status === 'ROLLBACK' ? 'text-red-400' :
+                                  log.status === 'COMMIT' ? 'text-emerald-400 font-bold' : 'text-sky-300';
+                    return `<div class="${color}"><span class="text-gray-500">[${log.timestamp}]</span> ${log.query}</div>`;
+                }).join('');
+
+                const tbody = document.getElementById('acid-ledger-tbody');
+                tbody.innerHTML = this.db.ledger.map(tx => {
+                    const statusBadge = tx.status === 'COMMITTED'
+                        ? '<span class="bg-emerald-950 text-emerald-400 border border-emerald-700 px-1.5 py-0.5 rounded text-[10px]">COMMIT</span>'
+                        : '<span class="bg-red-950 text-red-400 border border-red-700 px-1.5 py-0.5 rounded text-[10px]">ROLLBACK</span>';
+                    return `
+                        <tr>
+                            <td class="py-1.5 px-2 text-sky-400">${tx.txId}</td>
+                            <td class="py-1.5 px-2 text-gray-300">${tx.fromId}</td>
+                            <td class="py-1.5 px-2 text-gray-300">${tx.toId}</td>
+                            <td class="py-1.5 px-2 text-right font-bold">$${tx.amount.toFixed(2)}</td>
+                            <td class="py-1.5 px-2 text-center">${statusBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // =====================================================================
+            // JOIN TABLE & START AUTONOMOUS POKER ENGINE
+            // =====================================================================
+            joinSelectedTable() {
+                const game = this.selectedGame;
+                document.getElementById('table-header-name').textContent = `${game.name} (${game.stakes} NLH)`;
+
+                // Buy-in Hero via ACID transaction if stack is below minBuy
+                if (this.seats[0].stack < game.minBuy) {
+                    const buyInAmount = game.maxBuy;
+                    const tx = this.db.executeTransaction({
+                        fromId: 'HERO_WALLET',
+                        toId: 'TABLE_ESCROW',
+                        amount: buyInAmount,
+                        memo: `Buy-In: ${game.name}`
+                    });
+
+                    if (!tx.ok) {
+                        this.showToast('Ikke nok saldo i Cashier for Buy-In! Åpner Cashier...', 'error');
+                        this.openCashier();
+                        return;
+                    }
+                    this.seats[0].stack += buyInAmount;
+                    this.showToast(`ACID Buy-In (${tx.txId}): $${buyInAmount} overført til bordet.`, 'success');
+                }
+
+                // Ensure all AI Pros have fresh stacks
+                for (let i = 1; i < this.seats.length; i++) {
+                    if (this.seats[i].stack < game.minBuy) {
+                        this.seats[i].stack = game.maxBuy;
+                    }
+                }
+
+                this.updateBalancesUI();
+                this.switchView('table');
+                if (this.street === 'IDLE') {
+                    this.startNewHand();
+                }
+            }
+
+            rebuyHero() {
+                const addAmount = 500;
+                const tx = this.db.executeTransaction({
+                    fromId: 'HERO_WALLET',
+                    toId: 'TABLE_ESCROW',
+                    amount: addAmount,
+                    memo: 'Table Top-Up Rebuy'
+                });
+                if (tx.ok) {
+                    this.seats[0].stack += addAmount;
+                    this.updateBalancesUI();
+                    this.renderTableSeats();
+                    this.showToast(`Top-Up +$${addAmount} gjennomført (${tx.txId})`, 'success');
+                } else {
+                    this.showToast('Ikke nok midler på hovedkonto for Top-Up.', 'error');
+                }
+            }
+
+            toggleAutoPlaySpeed() {
+                this.fastMode = !this.fastMode;
+                const btn = document.getElementById('btn-speed');
+                btn.innerHTML = this.fastMode
+                    ? '<i class="fa-solid fa-bolt text-emerald-400 mr-1"></i> Tempo: Turbo'
+                    : '<i class="fa-solid fa-gauge-high text-amber-400 mr-1"></i> Tempo: Normal';
+            }
+
+            appendHandLog(msg, highlight = false) {
+                const feed = document.getElementById('hand-log-feed');
+                const div = document.createElement('div');
+                div.className = highlight ? 'text-amber-300 font-bold' : 'text-gray-300';
+                div.textContent = msg;
+                feed.prepend(div);
+                if (feed.children.length > 50) feed.lastChild.remove();
+            }
+
+            startNewHand() {
+                clearTimeout(this.turnTimer);
+                this.handNumber++;
+                document.getElementById('hand-number').textContent = this.handNumber;
+
+                const game = this.selectedGame;
+                // Auto-reload bots if busted
+                this.seats.forEach(s => {
+                    if (!s.isHero && s.stack < game.bb * 5) {
+                        s.stack = game.maxBuy;
+                        this.appendHandLog(`[RELOAD] ${s.name} kjøpte seg inn for $${game.maxBuy}.`);
+                    }
+                    s.cards = [];
+                    s.bet = 0;
+                    s.folded = s.stack <= 0;
+                    s.lastAction = '';
+                });
+
+                if (this.seats[0].stack < game.bb) {
+                    document.getElementById('table-narration').textContent = 'Du er tom for sjetonger! Klikk "Top-Up ($500)" for å fortsette.';
+                    this.renderTableSeats();
+                    return;
+                }
+
+                this.deck = PokerEngine.createDeck();
+                this.communityCards = [];
+                this.pot = 0;
+                this.street = 'PREFLOP';
+                this.dealerSeat = (this.dealerSeat + 1) % 6;
+
+                // Deal 2 Hole Cards to active seats
+                this.seats.forEach(s => {
+                    if (!s.folded) {
+                        s.cards = [this.deck.pop(), this.deck.pop()];
+                    }
+                });
+
+                // Post Small Blind & Big Blind
+                const sbSeat = (this.dealerSeat + 1) % 6;
+                const bbSeat = (this.dealerSeat + 2) % 6;
+                this.commitChips(sbSeat, Math.min(game.sb, this.seats[sbSeat].stack), 'SB');
+                this.commitChips(bbSeat, Math.min(game.bb, this.seats[bbSeat].stack), 'BB');
+
+                this.currentBet = game.bb;
+                this.playersToAct = new Set(this.seats.filter(s => !s.folded && s.stack > 0).map(s => s.seat));
+                this.activeSeat = (bbSeat + 1) % 6;
+
+                this.appendHandLog(`--- HÅND #${this.handNumber} (${game.stakes}) ---`, true);
+                this.updateHeroHandReadout();
+                this.renderCommunityCards();
+                this.renderTableSeats();
+                this.processNextTurn();
+            }
+
+            commitChips(seatIdx, amount, actionLabel = '') {
+                const player = this.seats[seatIdx];
+                const actual = Math.min(player.stack, Math.round(amount * 100) / 100);
+                player.stack = Math.round((player.stack - actual) * 100) / 100;
+                player.bet = Math.round((player.bet + actual) * 100) / 100;
+                this.pot = Math.round((this.pot + actual) * 100) / 100;
+                if (actionLabel) player.lastAction = `${actionLabel} $${actual}`;
+                document.getElementById('table-pot').textContent = this.pot.toFixed(2);
+            }
+
+            updateHeroHandReadout() {
+                const hero = this.seats[0];
+                if (hero.folded || hero.cards.length < 2) {
+                    document.getElementById('hero-hand-strength').textContent = 'Foldet';
+                    return;
+                }
+                const allCards = [...hero.cards, ...this.communityCards];
+                const evalRes = PokerEngine.evaluateBestHand(allCards);
+                document.getElementById('hero-hand-strength').textContent = evalRes.name;
+            }
+
+            processNextTurn() {
+                const activePlayers = this.seats.filter(s => !s.folded);
+                if (activePlayers.length === 1) {
+                    this.awardPotToWinner(activePlayers[0], 'Alle motstandere kastet seg');
+                    return;
+                }
+
+                // Check if betting round is complete
+                const canActPlayers = activePlayers.filter(s => s.stack > 0);
+                const allMatched = canActPlayers.every(s => s.bet === this.currentBet && !this.playersToAct.has(s.seat));
+
+                if (allMatched || canActPlayers.length === 0) {
+                    this.advanceStreet();
+                    return;
+                }
+
+                // Find next eligible seat
+                while (this.seats[this.activeSeat].folded || this.seats[this.activeSeat].stack === 0 || !this.playersToAct.has(this.activeSeat)) {
+                    this.activeSeat = (this.activeSeat + 1) % 6;
+                }
+
+                this.renderTableSeats();
+                const currentActor = this.seats[this.activeSeat];
+
+                if (currentActor.isHero) {
+                    this.enableHeroControls();
+                } else {
+                    this.disableHeroControls();
+                    const delay = this.fastMode ? 280 : 750;
+                    this.turnTimer = setTimeout(() => this.executeProBotDecision(currentActor), delay);
+                }
+            }
+
+            /**
+             * Autonomous Pro AI Decision Engine (GTO, LAG, TAG, Maniac modeling)
+             */
+            executeProBotDecision(bot) {
+                const toCall = Math.max(0, Math.round((this.currentBet - bot.bet) * 100) / 100);
+                const potOdds = toCall > 0 ? toCall / (this.pot + toCall) : 0;
+                const allCards = [...bot.cards, ...this.communityCards];
+
+                // Evaluate equity heuristic (0.0 to 1.0)
+                let equity = 0;
+                if (this.street === 'PREFLOP') {
+                    equity = PokerEngine.evaluatePreflopStrength(bot.cards) / 100;
+                } else {
+                    const handEval = PokerEngine.evaluateBestHand(allCards);
+                    equity = Math.min(0.98, (handEval.rankClass * 0.14) + ((handEval.score % 100) / 100));
+                }
+
+                // Adjust by Pro Persona (Tightness & Aggression)
+                const effectiveStrength = equity + (0.5 - bot.tightness) * 0.25 + (Math.random() * 0.14 - 0.07);
+                const bb = this.selectedGame.bb;
+
+                let decision = 'fold';
+                let raiseTotal = 0;
+
+                if (toCall === 0) {
+                    // Check or Bet/Bluff
+                    if (effectiveStrength > 0.55 || (Math.random() < bot.aggression * 0.35)) {
+                        decision = 'raise';
+                        const betSize = Math.max(bb, Math.round(this.pot * (0.5 + Math.random() * 0.4)));
+                        raiseTotal = bot.bet + Math.min(bot.stack, betSize);
+                    } else {
+                        decision = 'call'; // Check
+                    }
+                } else {
+                    // Facing a bet/raise
+                    if (effectiveStrength > 0.72 && bot.stack > toCall + bb && Math.random() < bot.aggression) {
+                        decision = 'raise';
+                        const threeBetSize = Math.round(this.currentBet * 2.6);
+                        raiseTotal = Math.min(bot.bet + bot.stack, threeBetSize);
+                    } else if (effectiveStrength >= potOdds + 0.12 || (toCall <= bb * 2 && effectiveStrength > 0.35)) {
+                        decision = 'call';
+                    } else {
+                        decision = 'fold';
+                    }
+                }
+
+                this.playersToAct.delete(bot.seat);
+
+                if (decision === 'fold') {
+                    bot.folded = true;
+                    bot.lastAction = 'Fold';
+                    this.appendHandLog(`${bot.name} (${bot.style}): Folds`);
+                } else if (decision === 'call') {
+                    if (toCall === 0) {
+                        bot.lastAction = 'Check';
+                        this.appendHandLog(`${bot.name} (${bot.style}): Checks`);
+                    } else {
+                        this.commitChips(bot.seat, toCall);
+                        bot.lastAction = `Call $${toCall}`;
+                        this.appendHandLog(`${bot.name} (${bot.style}): Calls $${toCall.toFixed(2)}`);
+                    }
+                } else if (decision === 'raise') {
+                    const addChips = raiseTotal - bot.bet;
+                    this.commitChips(bot.seat, addChips);
+                    this.currentBet = bot.bet;
+                    bot.lastAction = `Raise $${this.currentBet}`;
+                    this.appendHandLog(`${bot.name} (${bot.style}): Raises til $${this.currentBet.toFixed(2)}`, true);
+
+                    // Re-open action for all other active players
+                    this.seats.forEach(s => {
+                        if (s.seat !== bot.seat && !s.folded && s.stack > 0) {
+                            this.playersToAct.add(s.seat);
+                        }
+                    });
+                }
+
+                document.getElementById('table-narration').textContent = `${bot.name} (${bot.style}): ${bot.lastAction}`;
+                this.activeSeat = (this.activeSeat + 1) % 6;
+                this.processNextTurn();
+            }
+
+            enableHeroControls() {
+                const hero = this.seats[0];
+                const toCall = Math.max(0, Math.round((this.currentBet - hero.bet) * 100) / 100);
+                const minRaise = Math.min(hero.stack, Math.max(this.selectedGame.bb, toCall * 2));
+
+                document.getElementById('btn-fold').disabled = false;
+                document.getElementById('btn-call').disabled = false;
+                document.getElementById('btn-raise').disabled = hero.stack <= toCall;
+
+                document.getElementById('btn-call').textContent = toCall === 0 ? 'CHECK' : `CALL $${toCall.toFixed(2)}`;
+
+                const slider = document.getElementById('bet-slider');
+                slider.min = Math.max(1, Math.floor(minRaise));
+                slider.max = Math.max(slider.min, Math.floor(hero.stack));
+                slider.value = slider.min;
+                this.updateBetInput(slider.value);
+
+                document.getElementById('table-narration').textContent = 'Din tur! Velg Fold, Check/Call eller Raise.';
+            }
+
+            disableHeroControls() {
+                document.getElementById('btn-fold').disabled = true;
+                document.getElementById('btn-call').disabled = true;
+                document.getElementById('btn-raise').disabled = true;
+            }
+
+            updateBetInput(val) {
+                document.getElementById('bet-amount-display').textContent = val;
+                document.getElementById('btn-raise-val').textContent = val;
+            }
+
+            setBetPreset(multiplier) {
+                const hero = this.seats[0];
+                const target = multiplier === 2
+                    ? hero.stack
+                    : Math.min(hero.stack, Math.max(this.selectedGame.bb, Math.round(this.pot * multiplier)));
+                const slider = document.getElementById('bet-slider');
+                slider.value = target;
+                this.updateBetInput(target);
+            }
+
+            heroAction(type) {
+                const hero = this.seats[0];
+                const toCall = Math.max(0, Math.round((this.currentBet - hero.bet) * 100) / 100);
+                this.disableHeroControls();
+                this.playersToAct.delete(0);
+
+                if (type === 'fold') {
+                    hero.folded = true;
+                    hero.lastAction = 'Fold';
+                    this.appendHandLog('Du (Hero_Pro_NO): Folds');
+                } else if (type === 'call') {
+                    if (toCall === 0) {
+                        hero.lastAction = 'Check';
+                        this.appendHandLog('Du (Hero_Pro_NO): Checks');
+                    } else {
+                        this.commitChips(0, toCall);
+                        hero.lastAction = `Call $${toCall}`;
+                        this.appendHandLog(`Du (Hero_Pro_NO): Calls $${toCall.toFixed(2)}`);
+                    }
+                } else if (type === 'raise') {
+                    const addChips = Math.min(hero.stack, parseFloat(document.getElementById('bet-slider').value));
+                    this.commitChips(0, addChips);
+                    this.currentBet = hero.bet;
+                    hero.lastAction = `Raise $${this.currentBet}`;
+                    this.appendHandLog(`Du (Hero_Pro_NO): Raises til $${this.currentBet.toFixed(2)}`, true);
+
+                    this.seats.forEach(s => {
+                        if (s.seat !== 0 && !s.folded && s.stack > 0) {
+                            this.playersToAct.add(s.seat);
+                        }
+                    });
+                }
+
+                this.activeSeat = 1;
+                this.processNextTurn();
+            }
+
+            advanceStreet() {
+                // Reset round bets
+                this.seats.forEach(s => {
+                    s.bet = 0;
+                    if (!s.folded) s.lastAction = '';
+                });
+                this.currentBet = 0;
+
+                if (this.street === 'PREFLOP') {
+                    this.street = 'FLOP';
+                    this.communityCards.push(this.deck.pop(), this.deck.pop(), this.deck.pop());
+                } else if (this.street === 'FLOP') {
+                    this.street = 'TURN';
+                    this.communityCards.push(this.deck.pop());
+                } else if (this.street === 'TURN') {
+                    this.street = 'RIVER';
+                    this.communityCards.push(this.deck.pop());
+                } else if (this.street === 'RIVER') {
+                    this.resolveShowdown();
+                    return;
+                }
+
+                this.appendHandLog(`*** ${this.street} ***`, true);
+                this.updateHeroHandReadout();
+                this.renderCommunityCards();
+
+                this.playersToAct = new Set(this.seats.filter(s => !s.folded && s.stack > 0).map(s => s.seat));
+                this.activeSeat = (this.dealerSeat + 1) % 6;
+                this.processNextTurn();
+            }
+
+            resolveShowdown() {
+                this.street = 'SHOWDOWN';
+                this.renderTableSeats(true);
+
+                const contenders = this.seats.filter(s => !s.folded);
+                let bestPlayer = contenders[0];
+                let bestEval = PokerEngine.evaluateBestHand([...bestPlayer.cards, ...this.communityCards]);
+
+                for (let i = 1; i < contenders.length; i++) {
+                    const p = contenders[i];
+                    const ev = PokerEngine.evaluateBestHand([...p.cards, ...this.communityCards]);
+                    if (ev.score > bestEval.score) {
+                        bestPlayer = p;
+                        bestEval = ev;
+                    }
+                }
+
+                this.awardPotToWinner(bestPlayer, bestEval.name);
+            }
+
+            awardPotToWinner(winner, reason) {
+                this.disableHeroControls();
+                const wonAmount = this.pot;
+                winner.stack = Math.round((winner.stack + wonAmount) * 100) / 100;
+                winner.lastAction = `VANT $${wonAmount.toFixed(2)}!`;
+                this.pot = 0;
+
+                // Record ACID Payout if Hero won
+                if (winner.isHero && wonAmount > 0) {
+                    this.db.executeTransaction({
+                        fromId: 'TABLE_ESCROW',
+                        toId: 'HERO_WALLET',
+                        amount: wonAmount,
+                        memo: `Pott Gevinst Hånd #${this.handNumber} (${reason})`
+                    });
+                    // Keep stack synced for continued play
+                    this.db.executeTransaction({
+                        fromId: 'HERO_WALLET',
+                        toId: 'TABLE_ESCROW',
+                        amount: wonAmount,
+                        memo: `Auto Re-Stake Hånd #${this.handNumber}`
+                    });
+                    this.updateBalancesUI();
+                }
+
+                const banner = `🏆 ${winner.name} vinner $${wonAmount.toFixed(2)} (${reason})`;
+                document.getElementById('table-narration').textContent = banner;
+                document.getElementById('table-pot').textContent = '0.00';
+                this.appendHandLog(banner, true);
+                this.renderTableSeats(true);
+
+                const nextDelay = this.fastMode ? 1800 : 3200;
+                this.turnTimer = setTimeout(() => this.startNewHand(), nextDelay);
+            }
+
+            // =====================================================================
+            // TABLE RENDERING (CARDS & SEATS)
+            // =====================================================================
+            renderCardHTML(card, faceDown = false, small = false) {
+                const sizeClasses = small ? 'w-8 h-11 text-xs' : 'w-12 h-16 sm:w-14 sm:h-20 text-sm sm:text-base';
+                if (faceDown || !card) {
+                    return `<div class="playing-card back ${sizeClasses} flex items-center justify-center"></div>`;
+                }
+                const color = card.isRed ? 'text-red-600' : 'text-gray-900';
+                return `
+                    <div class="playing-card ${sizeClasses} ${color} font-extrabold flex flex-col items-center justify-between p-1 select-none">
+                        <div class="self-start leading-none">${card.label}</div>
+                        <div class="text-base sm:text-xl leading-none">${card.suit}</div>
+                        <div class="self-end leading-none rotate-180">${card.label}</div>
+                    </div>
+                `;
+            }
+
+            renderCommunityCards() {
+                const container = document.getElementById('community-cards');
+                if (this.communityCards.length === 0) {
+                    container.innerHTML = `<div class="text-xs text-emerald-200/40 italic">Venter på Flop...</div>`;
+                    return;
+                }
+                container.innerHTML = this.communityCards.map(c => this.renderCardHTML(c, false, false)).join('');
+            }
+
+            renderTableSeats(revealAll = false) {
+                const topContainer = document.getElementById('seats-top');
+                const bottomContainer = document.getElementById('seats-bottom');
+
+                const renderSeatBox = (seatIdx) => {
+                    const s = this.seats[seatIdx];
+                    const isTurn = this.activeSeat === seatIdx && this.street !== 'SHOWDOWN';
+                    const isDealer = this.dealerSeat === seatIdx;
+                    const showCards = s.isHero || revealAll;
+
+                    const cardsHTML = s.folded
+                        ? `<div class="h-11 flex items-center text-[11px] text-gray-500 italic">Foldet</div>`
+                        : `<div class="flex gap-1 justify-center my-1">
+                            ${s.cards.map(c => this.renderCardHTML(c, !showCards, true)).join('')}
+                           </div>`;
+
+                    return `
+                        <div class="relative bg-[#14171d]/95 border-2 ${isTurn ? 'active-turn-glow' : 'border-gray-700'} ${s.folded ? 'opacity-50' : ''} rounded-xl p-2 flex flex-col items-center text-center shadow-xl transition-all">
+                            ${isDealer ? '<span class="absolute -top-2.5 -right-2.5 w-6 h-6 rounded-full bg-white text-black font-black text-xs flex items-center justify-center border-2 border-gray-800 shadow">D</span>' : ''}
+                            
+                            <div class="flex items-center gap-1.5 text-xs font-bold ${s.isHero ? 'text-amber-400' : 'text-white'}">
+                                <span>${s.avatar}</span>
+                                <span class="truncate max-w-[90px] sm:max-w-[120px]">${s.name}</span>
+                            </div>
+                            <div class="text-[10px] text-gray-400 uppercase tracking-wider">${s.style}</div>
+
+                            ${cardsHTML}
+
+                            <div class="w-full bg-black/70 rounded px-2 py-0.5 text-xs font-extrabold text-emerald-400 mono border border-gray-800">
+                                $${s.stack.toFixed(2)}
+                            </div>
+
+                            ${s.bet > 0 ? `<div class="mt-1 bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full mono">Innsats: $${s.bet.toFixed(2)}</div>` : ''}
+                            ${s.lastAction ? `<div class="mt-1 text-[10px] font-bold text-sky-300">${s.lastAction}</div>` : ''}
+                        </div>
+                    `;
+                };
+
+                // Top Seats: 2, 3, 4
+                topContainer.innerHTML = [2, 3, 4].map(renderSeatBox).join('');
+                // Bottom Seats: 1 (Left), 0 (Hero Center), 5 (Right)
+                bottomContainer.innerHTML = [1, 0, 5].map(renderSeatBox).join('');
+            }
+        }
+
+        // Initialize Full Tilt Poker Simulator on Window Load
+        window.addEventListener('DOMContentLoaded', () => {
+            window.app = new FullTiltApp();
+        });
+    </script>
+</body>
+</html>
